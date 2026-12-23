@@ -1,5 +1,5 @@
 import { expoClient } from "@better-auth/expo/client";
-import { adminClient } from "better-auth/client/plugins";
+import { adminClient, emailOTPClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import * as SecureStore from "expo-secure-store";
 import { ac, roles } from "@starter/shared/permissions";
@@ -24,13 +24,15 @@ export const authClient = createAuthClient({
       storage: SecureStore,
     }),
     adminClient({ ac, roles }),
+    // Six-digit codes for a forgotten password and for changing the email.
+    emailOTPClient(),
   ],
 });
 
 export type Session = typeof authClient.$Infer.Session;
 
-// Re-reads the session, e.g. after the API answers 401. The root layout's
-// guards then send a signed-out user to sign-in.
+// Re-reads the session, e.g. after the API answers 401. Entries stay on the
+// phone; the settings screen then asks the user to sign in again.
 export function refreshSession() {
   authClient.$store.notify("$sessionSignal");
 }

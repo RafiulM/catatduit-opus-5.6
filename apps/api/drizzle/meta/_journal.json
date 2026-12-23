@@ -8,6 +8,20 @@
       "when": 1791371371036,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797909684793,
+      "tag": "0001_catatan_keuangan",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797909708651,
+      "tag": "0002_seed_default_categories",
+      "breakpoints": true
     }
   ]
 }

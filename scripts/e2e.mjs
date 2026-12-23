@@ -1,9 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { Pool } from "pg";
 import { pnpmCommand, root } from "./lib.mjs";
 
 // Mobile end-to-end tests: the API and Metro on their own test ports, the app
@@ -134,54 +132,6 @@ async function waitFor(url, label, accept = (response) => response.ok) {
   throw new Error(`${label} did not start on ${new URL(url).origin}.`);
 }
 
-// An admin account and another account's note for .maestro/admin.yaml. Roles
-// are granted out of band, the way pnpm role:set does it.
-async function seedAdmin(apiUrl, databaseUrl) {
-  const { scheme } = JSON.parse(
-    readFileSync(resolve(root, "starter.config.json"), "utf8"),
-  );
-  const headers = {
-    "content-type": "application/json",
-    "expo-origin": `${scheme}://`,
-  };
-  const password = randomBytes(12).toString("hex");
-  async function signUp(name) {
-    const email = `e2e-${randomBytes(6).toString("hex")}@example.com`;
-    const response = await fetch(`${apiUrl}/api/auth/sign-up/email`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ name, email, password }),
-    });
-    if (!response.ok)
-      throw new Error(`Seeding a test account failed (${response.status}).`);
-    const cookie = response.headers
-      .getSetCookie()
-      .map((value) => value.split(";")[0])
-      .join("; ");
-    return { email, cookie };
-  }
-
-  const owner = await signUp("Note Owner");
-  const note = await fetch(`${apiUrl}/api/notes`, {
-    method: "POST",
-    headers: { ...headers, cookie: owner.cookie },
-    body: JSON.stringify({ title: "Owned by someone else" }),
-  });
-  if (!note.ok) throw new Error(`Seeding a test note failed (${note.status}).`);
-
-  const admin = await signUp("Admin Tester");
-  const pool = new Pool({ connectionString: databaseUrl, max: 1 });
-  try {
-    await pool.query('UPDATE "user" SET role = $1 WHERE email = $2', [
-      "admin",
-      admin.email,
-    ]);
-  } finally {
-    await pool.end();
-  }
-  return { ADMIN_EMAIL: admin.email, ADMIN_PASSWORD: password };
-}
-
 export async function runMobileE2e({ maestro, device }, testEnv, run) {
   const apiUrl = testEnv.BETTER_AUTH_URL;
   const children = [];
@@ -195,9 +145,8 @@ export async function runMobileE2e({ maestro, device }, testEnv, run) {
       }),
     );
     await waitFor(`${apiUrl}/api/health`, "The test API");
-    const admin = await seedAdmin(apiUrl, testEnv.DATABASE_URL);
 
-    // EXPO_PUBLIC_E2E: see src/components/auth-form.tsx.
+    // EXPO_PUBLIC_E2E: see src/components/form-field.tsx.
     children.push(
       background(
         [
@@ -228,10 +177,6 @@ export async function runMobileE2e({ maestro, device }, testEnv, run) {
       flows,
       "-e",
       `EXPO_URL=exp://${device.host}:${TEST_METRO_PORT}`,
-      "-e",
-      `ADMIN_EMAIL=${admin.ADMIN_EMAIL}`,
-      "-e",
-      `ADMIN_PASSWORD=${admin.ADMIN_PASSWORD}`,
     ]);
   } finally {
     stopAll(children);

@@ -1,12 +1,22 @@
-# Express Expo Postgres — ngodingpakeai starters
+# Catat Duit
 
-A monorepo starter with an **Express 5 API** and an **Expo (React Native) mobile app**, sharing one TypeScript contract:
+Aplikasi pencatat keuangan pribadi: pilih nominal, pilih kategori, catat. Tiga ketukan, tanpa kolom dan tanpa rumus. Jalan tanpa akun dan tanpa internet; begitu punya akun, catatan ikut tersimpan di server.
 
-- **API** (`apps/api`): Express 5 + TypeScript, Better Auth (with the Expo plugin), Drizzle ORM, PostgreSQL, simple role-based access, routes → services, structured pino logging, hot restart.
-- **Mobile** (`apps/mobile`): Expo SDK 58 in Expo Go, Expo Router, Better Auth's Expo client (session in SecureStore), TanStack Query custom hooks, NativeWind + React Native Reusables, Lucide icons.
-- **Shared** (`packages/shared`): zod validators, permissions, API types, app identity and deep-link scheme.
+- **Aplikasi** (`apps/mobile`): Expo SDK 58 di Expo Go. Data disimpan di ponsel (SQLite) lebih dulu, lalu dikirim ke server.
+- **API** (`apps/api`): Express 5, Better Auth, Drizzle, PostgreSQL. Menyimpan kategori, transaksi, dan batas pengeluaran per akun.
+- **Kontrak bersama** (`packages/shared`): kategori bawaan, validasi zod, tipe API.
 
-It includes working accounts, a blank signed-in home screen, a Notes feature that shows the full path from Express route to React Native screen, an admin screen guarded by roles, project skills, and Context7 configuration.
+| Layar                          | Isi                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Catat                          | Nominal cepat atau papan angka, kategori, tanggal, catatan, urungkan, peringatan boncos dan batas |
+| Riwayat                        | Cari, filter jenis, kategori, dan tanggal, edit, hapus                                            |
+| Analisis                       | Rekap per bulan, grafik kategori, tren harian                                                     |
+| Pengaturan                     | Akun, status kirim, batas harian dan bulanan, kategori sendiri, ekspor CSV                        |
+| Daftar, Masuk, Lupa kata sandi | Email dan kata sandi, reset dengan kode 6 angka                                                   |
+
+Kode lupa kata sandi dan ganti email dikirim lewat [Resend](https://resend.com) kalau `RESEND_API_KEY` dan `MAIL_FROM` diisi di `.env.local`. Tanpa itu, saat pengembangan isi emailnya ada di `apps/api/.dev-mail/terakhir.txt`.
+
+Built on the **Express Expo Postgres** starter (ngodingpakeai starters); the rest of this file describes that base.
 
 ## Start here
 
@@ -27,7 +37,7 @@ pnpm dev
 
 Type `pnpm run setup` and `pnpm run doctor` in full: `pnpm setup` and `pnpm doctor` are pnpm's own built-in commands and do something else.
 
-`pnpm dev` starts the API on [localhost:4000](http://localhost:4000/api/health) and the Expo dev server in the same terminal. Scan its QR code with your phone's camera (iOS) or Expo Go (Android), or press `i` / `a` for a simulator or emulator. The app opens on sign-in, where you create your own account. On a phone, the app finds the API through the same address it loaded from, so there is nothing to configure.
+`pnpm dev` starts the API on [localhost:4000](http://localhost:4000/api/health) and the Expo dev server in the same terminal. Scan its QR code with your phone's camera (iOS) or Expo Go (Android), or press `i` / `a` for a simulator or emulator. The app opens on the Catat screen; an account is optional and made under Pengaturan. On a phone, the app finds the API through the same address it loaded from, so there is nothing to configure.
 
 Setup installs pinned dependencies, generates a private auth secret, the API origin, and a database password, starts PostgreSQL 17 through `compose.dev.yaml` in Docker, waits for it to be healthy, applies migrations, and checks everything. Values live in the ignored root `.env.local`; repeated setup preserves existing values and database records.
 
@@ -51,7 +61,7 @@ Expo app ──Cookie (from SecureStore) + expo-origin: <scheme>://──▶ Exp
 
 - The app signs in through Better Auth's Expo client, which stores the session cookie in SecureStore. Native requests carry no `Origin`, so the app sends `expo-origin` with its scheme from `starter.config.json`; the API's `expo()` plugin and `requireTrustedOrigin` check it.
 - The API trusts the app's scheme, Expo Go (`exp://…`) in development only, and any browser origins you list in `TRUSTED_ORIGINS`.
-- Screens use **custom hooks** (`useNotes`, `useCreateNote`, …) over TanStack Query; `Stack.Protected` guards keep signed-out users on sign-in and non-admins off the admin screen.
+- Screens read and write the phone's own data (`apps/mobile/src/features/ledger`); a sync engine exchanges changes with `/api/sync` in the background.
 
 Read [architecture](docs/architecture.md), the [backend standard](docs/backend.md), and the [mobile standard](docs/mobile.md).
 
@@ -71,9 +81,9 @@ More in [prompts](docs/prompts.md). No model API key is required by the app.
 | API            | Express 5, routes → services, zod validation, JSON error envelope, helmet, CORS                 |
 | Data           | Drizzle ORM, node-postgres pool, committed PostgreSQL migrations                                |
 | Accounts       | Better Auth email/password with the Expo plugin; session in SecureStore; origin checks          |
-| Roles          | Better Auth access control shared by both apps; permission-guarded routes and admin screen      |
-| App            | Expo SDK 58 (Expo Go), Expo Router guards, NativeWind, React Native Reusables, dark mode        |
-| App data       | `apiFetch`, query options, custom TanStack Query hooks, infinite lists, pull to refresh         |
+| Roles          | Better Auth access control for the API; the app has no admin screen                             |
+| App            | Expo SDK 58 (Expo Go), Expo Router tabs, NativeWind, React Native Reusables, light design       |
+| App data       | SQLite on the phone, Zustand store, background sync through `apiFetch`                          |
 | Logging        | pino, request IDs, AsyncLocalStorage context, redaction                                         |
 | Dev loop       | One `pnpm dev`: API restarts on change, Metro fast refresh, QR code for your phone              |
 | Local database | PostgreSQL 17 in Docker, persistent volume, random credentials, healthcheck                     |
@@ -109,7 +119,6 @@ Tests require Docker even if your app uses a hosted database: they launch a uniq
 
 - Identity and deep-link scheme: `starter.config.json` (shared through `@starter/shared/site`; the app reads it in `apps/mobile/app.config.ts`). Keep `scheme` stable once the app is on devices.
 - Store identifiers: change the `com.ngodingpakeai` prefix in `apps/mobile/app.config.ts` to a reverse domain you own before the first store build.
-- Your first feature: replace the placeholder in `apps/mobile/src/app/index.tsx`. `pnpm run doctor` reminds you until it is gone.
 - Tables: `apps/api/src/db/schema/` (export from `index.ts`).
 - Roles: `packages/shared/src/permissions.ts`.
 - UI tokens: `apps/mobile/src/global.css` (and `src/lib/theme.ts` for navigation). Add components from `apps/mobile`: `npx @react-native-reusables/cli@latest add dialog`.
@@ -124,7 +133,7 @@ docker build -f apps/api/Dockerfile -t my-api .
 docker build -f apps/api/Dockerfile --target migrator -t my-api-migrate .
 ```
 
-Email verification, password recovery email, social login, push notifications, billing, and AI provider calls are not configured. Add only the services your product needs.
+Email verification at sign-up, social login, push notifications, billing, and AI provider calls are not configured. Add only the services your product needs.
 
 ## Troubleshooting
 

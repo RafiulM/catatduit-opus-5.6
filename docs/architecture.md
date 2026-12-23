@@ -4,7 +4,8 @@ An Express API, an Expo mobile app, and one shared package in a pnpm + Turborepo
 
 ```text
 packages/shared/src/
-  validators/notes.ts         strict zod input schemas (API parses, app types forms)
+  categories.ts               built-in categories, icons, colors (API seeds them, app shows them)
+  validators/sync.ts          strict zod schemas for what phones send (notes.ts: API example)
   permissions.ts              RBAC statement, roles, roleHasPermission()
   types/api.ts                response DTOs as the app receives them (ISO dates)
   site.ts                     identity and deep-link scheme from starter.config.json
@@ -22,21 +23,22 @@ apps/api/src/                 Express 5 + TypeScript, run with tsx (dev) / tsup 
   lib/request-context.ts      AsyncLocalStorage { reqId, userId } for every log line
   middleware/                 requireAuth, requirePermission, requireTrustedOrigin,
                               jsonBody, noStore, notFound + errorHandler
-  routes/                     index.ts mounts health, notes, admin routers
-  services/notes.service.ts   application rules and every Notes query
+  routes/                     index.ts mounts health, sync, notes, admin routers
+  services/sync.service.ts    stores and answers changes per account (notes.service.ts: example)
+  lib/mailer.ts               six-digit codes: Resend, or a local file in development
   test/                       vitest + supertest against disposable PostgreSQL
 apps/api/drizzle/             committed SQL migrations + metadata
 
 apps/mobile/                  Expo SDK 58 app (Expo Go, iOS + Android)
   app.config.ts               identity + scheme from starter.config.json, dev API port
   src/app/_layout.tsx         providers, splash, Stack.Protected session and role guards
-  src/app/*.tsx               screens: index (starter placeholder), notes, admin, sign-in/up
+  src/app/                    (tabs)/ Catat, Riwayat, Analisis, Pengaturan; daftar, masuk, lupa
   src/lib/api-url.ts          EXPO_PUBLIC_API_URL, or Metro's host + the API port in dev
   src/lib/auth-client.ts      Better Auth client: expoClient (SecureStore) + adminClient
   src/lib/api/client.ts       apiFetch + ApiError: stored cookie, expo-origin, error envelope
   src/lib/query-client.ts     QueryClient, AppState focus, expo-network online, 401 handling
-  src/features/notes/         api.ts → queries.ts → hooks.ts → components/
-  src/features/admin/         cross-account notes hooks
+  src/features/ledger/        storage → store → sync, hooks, selectors, csv, components/
+  src/features/account/       sign-up, first sync, profile, error texts
   src/components/ui/          React Native Reusables source (NativeWind), owned here
   src/test/                   jest-expo + React Native Testing Library
   .maestro/                   Maestro flows for pnpm test:e2e

@@ -61,6 +61,10 @@ const schema = z.object({
       "Use a hop count (e.g. 1) or a subnet list such as loopback; true trusts any client-supplied X-Forwarded-For.",
     )
     .optional(),
+  // Password-reset and email-change codes go out through Resend. Leave both
+  // empty in development: messages are written to apps/api/.dev-mail instead.
+  RESEND_API_KEY: z.string().min(1).optional(),
+  MAIL_FROM: z.string().min(3).optional(),
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .optional(),
@@ -70,7 +74,15 @@ const schema = z.object({
     .transform((value) => value === "true" || value === "1"),
 });
 
-const parsed = schema.safeParse(process.env);
+const settings = schema.refine(
+  (value) => Boolean(value.RESEND_API_KEY) === Boolean(value.MAIL_FROM),
+  {
+    path: ["MAIL_FROM"],
+    message: "Set RESEND_API_KEY and MAIL_FROM together.",
+  },
+);
+
+const parsed = settings.safeParse(process.env);
 if (!parsed.success) {
   // Field names and messages only: never print the values themselves.
   const problems = parsed.error.issues

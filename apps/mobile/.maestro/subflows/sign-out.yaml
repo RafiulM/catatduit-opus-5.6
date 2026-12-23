@@ -1,0 +1,12 @@
+appId: host.exp.Exponent
+---
+- tapOn:
+    id: "tab-pengaturan"
+- tapOn:
+    id: "keluar"
+- tapOn:
+    id: "konfirmasi-keluar"
+- extendedWaitUntil:
+    visible:
+      id: "ke-daftar"
+    timeout: 10000

@@ -44,7 +44,7 @@ Project-scoped MCP files for Codex, Claude Code, Cursor, and VS Code are include
 
 ```text
 apps/api        Express 5 API: Better Auth (+ Expo plugin), Drizzle/PostgreSQL, routes → services
-apps/mobile     Expo SDK 58 app (Expo Go): Expo Router, NativeWind + Reusables, TanStack Query hooks
+apps/mobile     Expo SDK 58 app (Expo Go): Expo Router, NativeWind + Reusables, SQLite + sync
 packages/shared validators (zod), permissions (RBAC), API DTO types, site identity + app scheme
 ```
 
@@ -59,10 +59,12 @@ packages/shared validators (zod), permissions (RBAC), API DTO types, site identi
 
 **Mobile (`apps/mobile`)** — see `docs/mobile.md`
 
-- `src/app/`: Expo Router screens. `_layout.tsx` holds the providers and the `Stack.Protected` guards: signed-in screens, a nested role guard for `admin`, and sign-in/up for signed-out users. Register every new screen there. Keep non-screen code outside `src/app/`.
-- `src/lib/auth-client.ts`: Better Auth client with `expoClient` (SecureStore, `expo-origin`) and `adminClient`. `src/lib/api/client.ts`: `apiFetch` + `ApiError`, sending the stored cookie and `expo-origin` with `credentials: "omit"`. `src/lib/api-url.ts`: `EXPO_PUBLIC_API_URL`, or Metro's host + the API port in development.
-- `src/features/<feature>/api.ts` (one function per endpoint) → `queries.ts` (query keys + options) → `hooks.ts` (`useX`, `useCreateX`, …). Screens and components use hooks only.
-- `src/components/ui`: owned React Native Reusables primitives (`npx @react-native-reusables/cli@latest add <component>` from `apps/mobile`), styled with NativeWind `className`; theme tokens in `src/global.css`, mirrored for navigation in `src/lib/theme.ts`.
+- The app is **Catat Duit**, local first: screens read with `src/features/ledger/hooks.ts` and write with the functions in `store.ts`; `sync.ts` exchanges changes with `/api/sync` when signed in. Screens never call the API for ledger data and never require an account.
+- `src/app/`: Expo Router screens. `(tabs)/` holds Catat (`index`), Riwayat, Analisis, and the Pengaturan stack; `daftar`, `masuk`, `lupa` sit next to it. Keep non-screen code outside `src/app/`.
+- `src/features/ledger/selectors.ts`: every total and filter, as pure tested functions.
+- `src/lib/auth-client.ts`: Better Auth client with `expoClient` (SecureStore, `expo-origin`), `adminClient`, and `emailOTPClient`. `src/lib/api/client.ts`: `apiFetch` + `ApiError`, sending the stored cookie and `expo-origin` with `credentials: "omit"`. `src/lib/api-url.ts`: `EXPO_PUBLIC_API_URL`, or Metro's host + the API port in development.
+- `src/components/ui`: owned React Native Reusables primitives, styled with NativeWind `className`. Theme tokens are in `src/global.css` and `tailwind.config.js`, mirrored in `src/lib/theme.ts`. The design is light only.
+- Texts in the app are in Indonesian, informal, and short. Amounts are whole rupiah, formatted with `src/lib/money.ts`.
 - Install native libraries with `npx expo install <package>` from `apps/mobile`. The app runs in Expo Go, so prefer libraries Expo Go bundles; anything else needs a development build, which is the user's decision. Never commit generated `ios/` or `android/` folders.
 - Under pnpm's isolated installs, a package the app's compiled code imports must be a direct dependency of `apps/mobile` (e.g. `react-native-css-interop` for NativeWind).
 
@@ -82,18 +84,18 @@ Request bodies are capped at 100 kB, including Better Auth's (`limitAuthBody`). 
 
 ## Adding a resource end to end
 
-Follow the Notes example (`docs/backend.md`):
+Data that belongs to the ledger (it must work offline) extends `/api/sync`: the shared schema, `sync.service.ts`, and the app's `store.ts`. For anything else, follow the Notes example (`docs/backend.md`):
 
 1. Table: `apps/api/src/db/schema/<table>.ts`, export from `index.ts`, `pnpm db:generate`, inspect the SQL, `pnpm db:migrate`. Commit SQL and `drizzle/meta` together. Never rewrite applied migrations or reset to fix errors.
 2. Contract: strict zod schemas in `packages/shared/src/validators/<resource>.ts` and DTO types in `packages/shared/src/types/api.ts`; add the subpath to `packages/shared/package.json` `exports`.
 3. API: `services/<resource>.service.ts`, `routes/<resource>.routes.ts`, register in `routes/index.ts`; tests in `apps/api/src/test/`.
-4. Mobile: `features/<resource>/{api,queries,hooks}.ts`, components, and a screen in `src/app/` registered in `_layout.tsx` (`docs/mobile.md`); a Maestro flow in `apps/mobile/.maestro/` for the main path.
+4. Mobile: `features/<resource>/`, components, and a screen in `src/app/` (`docs/mobile.md`); a Maestro flow in `apps/mobile/.maestro/` for the main path.
 
 Use PostgreSQL `pgTable`/boolean/timestamp-with-time-zone columns and asynchronous queries. Never substitute SQLite syntax or disable TLS verification.
 
 ## Verify and hand off
 
-Run `pnpm check` (lint, typecheck, API + app + root tests on disposable PostgreSQL) and `pnpm build` (API bundle and the app's iOS/Android JavaScript bundles) for substantive changes. For auth, session, navigation, or origin changes also run `pnpm test:e2e` (Maestro flows in Expo Go on a booted simulator or emulator; needs Maestro and Java 17+). For setup or Compose changes run `pnpm test:setup`. Add tests for real behavior and data isolation. Check screens on a device or simulator in light and dark mode. Once the app has a real first screen, the starter placeholder (`testID="starter-placeholder"` in `apps/mobile/src/app/index.tsx`) and `apps/mobile/.maestro/starter.yaml` must be gone; `pnpm run doctor` reminds you while they remain.
+Run `pnpm check` (lint, typecheck, API + app + root tests on disposable PostgreSQL) and `pnpm build` (API bundle and the app's iOS/Android JavaScript bundles) for substantive changes. For auth, session, navigation, or origin changes also run `pnpm test:e2e` (Maestro flows in Expo Go on a booted simulator or emulator; needs Maestro and Java 17+). For setup or Compose changes run `pnpm test:setup`. Add tests for real behavior and data isolation. Check screens on a device or simulator.
 
 Report the result, how to use it, checks run, and any remaining limitation. Keep dashboard-specific, chatbot-specific, billing, and provider-specific features in derivatives unless the user asks to add them to this base. Do not deploy, submit to app stores, create EAS projects, purchase services, or choose an AI provider just because this is an AI-friendly starter.
 

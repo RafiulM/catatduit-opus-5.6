@@ -1,63 +1,53 @@
 import "@/global.css";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
+import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { PortalHost } from "@rn-primitives/portal";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
 import { SplashScreen, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useColorScheme } from "nativewind";
-import { roleHasPermission } from "@starter/shared/permissions";
-import { siteConfig } from "@starter/shared/site";
-import { authClient } from "@/lib/auth-client";
-import { createQueryClient } from "@/lib/query-client";
+import { colorScheme } from "nativewind";
+import CalSansMedium from "../../assets/fonts/CalSansUI-Medium.ttf";
+import CalSansSemiBold from "../../assets/fonts/CalSansUI-SemiBold.ttf";
+import { useSyncEngine } from "@/features/ledger/sync";
 import { NAV_THEME } from "@/lib/theme";
 
-// Keep the splash screen up until the stored session has been read.
 SplashScreen.preventAutoHideAsync();
 
+// Expo Go follows the phone's appearance; the design has only a light one.
+colorScheme.set("light");
+
+// No screen needs an account: the app records on the phone first. Signing in
+// adds a copy on the server (features/ledger/sync.ts), and every API route
+// checks the session itself.
 export default function RootLayout() {
-  const { colorScheme } = useColorScheme();
-  const [queryClient] = useState(createQueryClient);
-  const { data: session, isPending } = authClient.useSession();
-  const userId = session?.user.id;
-
-  useEffect(() => {
-    if (!isPending) SplashScreen.hide();
-  }, [isPending]);
-
-  // Cached data belongs to one account. Drop it whenever the account changes,
-  // including sign-out, so the next person never sees it.
-  useEffect(() => {
-    queryClient.clear();
-  }, [userId, queryClient]);
-
-  const signedIn = Boolean(session);
-  // Hiding a screen is presentation only: the admin API checks every request.
-  const isAdmin = roleHasPermission(session?.user.role, {
-    notes: ["read-any"],
+  const [loaded, error] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    "CalSansUI-Medium": CalSansMedium,
+    "CalSansUI-SemiBold": CalSansSemiBold,
   });
+  useSyncEngine();
+
+  const ready = loaded || error;
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+  if (!ready) return null;
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider
-        value={NAV_THEME[colorScheme === "dark" ? "dark" : "light"]}
-      >
-        <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
-        <Stack>
-          <Stack.Protected guard={signedIn} redirectTo="/sign-in">
-            <Stack.Screen name="index" options={{ title: siteConfig.name }} />
-            <Stack.Screen name="notes" options={{ title: "Notes" }} />
-            <Stack.Protected guard={isAdmin} redirectTo="/">
-              <Stack.Screen name="admin" options={{ title: "Admin" }} />
-            </Stack.Protected>
-          </Stack.Protected>
-          <Stack.Protected guard={!signedIn} redirectTo="/">
-            <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-            <Stack.Screen name="sign-up" options={{ headerShown: false }} />
-          </Stack.Protected>
-        </Stack>
-        <PortalHost />
-      </ThemeProvider>
-    </QueryClientProvider>
+    <ThemeProvider value={NAV_THEME}>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="daftar" />
+        <Stack.Screen name="masuk" />
+        <Stack.Screen name="lupa" />
+      </Stack>
+      <PortalHost />
+    </ThemeProvider>
   );
 }

@@ -1,6 +1,8 @@
 const { hairlineWidth } = require("nativewind/theme");
 
-// Theme tokens are CSS variables in src/global.css (light and dark).
+// Theme tokens are CSS variables in src/global.css. The named colors, sizes, and
+// fonts below come from the same design. A new font size or radius name must also
+// be listed in src/lib/utils.ts, or cn() will not know it conflicts with others.
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: "class",
@@ -42,8 +44,35 @@ module.exports = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Quiet dividers and placeholder text.
+        line: "#EBE7E1",
+        subtle: "#6A7878",
+        "primary-pressed": "#0F4D38",
+        lime: "#D0FF64",
+        "positive-soft": "#C4F5DB",
+        "destructive-soft": "#FCEFF1",
+        // Spending is close to income or to a limit.
+        caution: "#825B16",
+        "caution-soft": "#FFFAE6",
+        "caution-strong": "#FFDD99",
+      },
+      // One family per weight: React Native does not pick a file by weight.
+      fontFamily: {
+        body: ["Inter_400Regular"],
+        "body-medium": ["Inter_500Medium"],
+        "body-semibold": ["Inter_600SemiBold"],
+        display: ["CalSansUI-Medium"],
+        "display-semibold": ["CalSansUI-SemiBold"],
+      },
+      fontSize: {
+        heading: ["27px", "32px"],
+        title: ["36px", "44px"],
+        hero: ["48px", "56px"],
       },
       borderRadius: {
+        control: "12px",
+        sheet: "20px",
+        panel: "24px",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",

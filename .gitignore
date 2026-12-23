@@ -17,6 +17,8 @@ apps/mobile/android/
 .env*
 !.env.example
 .data/
+# Emails written during development (apps/api/src/lib/mailer.ts).
+.dev-mail/
 *.db
 *.db-shm
 *.db-wal

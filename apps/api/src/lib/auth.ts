@@ -1,7 +1,7 @@
 import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { admin } from "better-auth/plugins";
+import { admin, emailOTP } from "better-auth/plugins";
 import {
   ac,
   ADMIN_ROLES,
@@ -13,6 +13,7 @@ import { env } from "../config/env";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { logger } from "./logger";
+import { sendCodeMail } from "./mailer";
 
 const authLog = logger.child({ module: "better-auth" });
 
@@ -32,8 +33,11 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
-    // Add an email provider before enabling verification or password recovery.
+    // The app works before an address is confirmed. A password reset or an email
+    // change proves the address with a code (emailOTP below).
     requireEmailVerification: false,
+    // Someone who had the old password is signed out everywhere.
+    revokeSessionsOnPasswordReset: true,
   },
   rateLimit: {
     // Better Auth only turns its limiter on by itself when NODE_ENV is
@@ -65,6 +69,23 @@ export const auth = betterAuth({
     // expo-origin instead, which this plugin promotes to Origin so the checks
     // above apply; it also delivers cookies through deep-link redirects.
     expo(),
+    // Six-digit codes for "lupa kata sandi" and for changing the email address.
+    // The plugin can also sign people in by code; this app does not offer that,
+    // so no code is ever sent for it and codes never create accounts.
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 10 * 60,
+      allowedAttempts: 5,
+      storeOTP: "hashed",
+      disableSignUp: true,
+      changeEmail: { enabled: true },
+      // Not awaited: the response time must not reveal whether the address has
+      // an account. sendCodeMail logs its own failures.
+      sendVerificationOTP: async ({ email, otp, type }) => {
+        if (type === "forget-password" || type === "change-email")
+          void sendCodeMail({ to: email, code: otp, purpose: type });
+      },
+    }),
     // Roles come from the access control in @starter/shared/permissions. New
     // accounts get DEFAULT_ROLE; `role` is not accepted from signup input, so
     // nobody can grant themselves one. Use pnpm role:set to promote an account.

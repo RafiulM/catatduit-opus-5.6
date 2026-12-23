@@ -1,6 +1,6 @@
 # Backend standard (Express API)
 
-The Notes API is a small, working reference backend. It saves real PostgreSQL rows and uses the existing Better Auth accounts. It has no seeded users, mock sessions, or fabricated responses. Use the same structure for new features.
+The app's own endpoints are under [Sync endpoints](#sync-endpoints). The Notes API is a small, working reference backend kept as an example; no screen uses it. It saves real PostgreSQL rows and uses the existing Better Auth accounts. It has no seeded users, mock sessions, or fabricated responses. Use the same structure for new features.
 
 ```text
 HTTP request
@@ -51,6 +51,27 @@ Create input: `{ "title": "My first note", "content": "Optional text" }`. Title 
 Single-item responses wrap a note in `data`. Each note contains `id`, `title`, `content`, `createdAt`, and `updatedAt` (ISO strings). Lists return `{ "data": [...], "meta": { "limit", "offset", "hasMore" } }`. Owner IDs and auth records are not part of these responses. The shapes are typed in `packages/shared/src/types/api.ts`.
 
 Errors use `{ "error": { "code": "...", "message": "..." } }`, with field `details` for validation errors. Statuses: 400 malformed JSON, 401 missing/invalid session, 403 rejected origin or missing permission, 404 missing or unowned record (identical responses), 411 streamed body without `Content-Length` (`/api/auth/*`), 413 body over 100 kB (application routes and `/api/auth/*`), 415 unsupported content type, 422 invalid input, 500 unexpected failure. Database exceptions and private values are never returned. Application responses use `Cache-Control: private, no-store` and carry an `X-Request-Id`.
+
+## Sync endpoints
+
+Phones keep their own copy of the data and work offline, so the app has one resource instead of CRUD per table. Both calls are safe to repeat.
+
+| Method | Path                           | Result                                                                                |
+| ------ | ------------------------------ | ------------------------------------------------------------------------------------- |
+| POST   | `/api/sync`                    | 200, stores changed categories, transactions, and budgets in one database transaction |
+| GET    | `/api/sync?cursor=0&limit=500` | 200, rows changed after `cursor`, oldest first, with the next `cursor`                |
+
+- A transaction is identified by the `clientId` the phone gave it, unique per account, so re-sending never records it twice. Custom categories bring their own `id`.
+- Every write takes the next number of `sync_version_seq`; the cursor is the highest number a phone has seen. `pushChanges` holds a per-account lock so versions become visible in order.
+- The last write to reach the server wins. Deleted transactions stay in the feed with `deleted: true`.
+- A push is refused as a whole (422 `UNKNOWN_CATEGORY`) when it uses or changes a category that is neither built in nor the account's own.
+- Built-in categories have `user_id` NULL. They live in `packages/shared/src/categories.ts` and in the seed migration; a test compares the two, so change both.
+
+## Codes by email
+
+`emailOTP` sends six-digit codes for a forgotten password and for changing the email address, and nothing else. Codes last ten minutes, are stored hashed, and allow five attempts. A reset signs every other phone out. The answer never says whether an address has an account.
+
+`lib/mailer.ts` sends through Resend when `RESEND_API_KEY` and `MAIL_FROM` are set. Otherwise development writes the message to `apps/api/.dev-mail/terakhir.txt`, and production logs an error. Codes and addresses are never logged.
 
 ## Origin rules
 

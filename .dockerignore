@@ -41,3 +41,4 @@ eslint.config.mjs
 *.sqlite-shm
 *.sqlite-wal
 *.log
+**/.dev-mail

@@ -1,0 +1,75 @@
+# An entry made before signing up reaches the server and comes back after
+# signing out (which empties the phone) and signing in again.
+appId: host.exp.Exponent
+---
+- runFlow: subflows/start.yaml
+- evalScript: ${output.email = 'maestro-' + Date.now() + '@example.com'}
+- evalScript: ${output.note = 'Kado ' + Date.now()}
+- tapOn:
+    id: "cepat-50rb"
+- tapOn:
+    id: "kategori-belanja"
+- tapOn:
+    id: "catatan"
+- inputText: ${output.note}
+- hideKeyboard
+- tapOn:
+    id: "catat"
+- assertVisible: "Belanja Rp50.000 tercatat"
+
+- tapOn:
+    id: "tab-pengaturan"
+- tapOn:
+    id: "ke-daftar"
+- tapOn:
+    id: "nama"
+- inputText: "Maestro Tester"
+- tapOn:
+    id: "email"
+- inputText: ${output.email}
+- tapOn:
+    id: "kata-sandi"
+- inputText: "kata-sandi-panjang"
+# Enter in the password field sends the form.
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Catatanmu aman"
+    timeout: 20000
+- tapOn:
+    id: "lanjut-mencatat"
+- assertVisible: "Tersimpan di server"
+
+- runFlow: subflows/sign-out.yaml
+- tapOn:
+    id: "tab-riwayat"
+- assertVisible: "Belum ada catatan"
+
+# Wrong password first: stay on the form with a readable error.
+- tapOn:
+    id: "tab-pengaturan"
+- tapOn:
+    id: "ke-masuk"
+- tapOn:
+    id: "email"
+- inputText: ${output.email}
+- tapOn:
+    id: "kata-sandi"
+- inputText: "salah"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Email atau kata sandinya nggak cocok.*"
+    timeout: 10000
+- tapOn:
+    id: "kata-sandi"
+- eraseText
+- inputText: "kata-sandi-panjang"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Halo lagi"
+    timeout: 20000
+- tapOn:
+    id: "lanjut-mencatat"
+- tapOn:
+    id: "tab-riwayat"
+- assertVisible: "${output.note}.*"
+- runFlow: subflows/sign-out.yaml

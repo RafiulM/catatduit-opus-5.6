@@ -1,0 +1,60 @@
+# Without an account: record in three taps, undo, type an amount, then find,
+# edit, and delete the entry in the history.
+appId: host.exp.Exponent
+---
+# Unique, so entries left by an interrupted run cannot match.
+- evalScript: ${output.note = 'Bensin ' + Date.now()}
+- runFlow: subflows/start.yaml
+- tapOn:
+    id: "cepat-25rb"
+- tapOn:
+    id: "kategori-makan"
+- tapOn:
+    id: "catat"
+- assertVisible: "Makan Rp25.000 tercatat"
+- tapOn:
+    id: "urungkan"
+- assertVisible: "Catat pengeluaran Rp25.000"
+
+# The keypad, and a note to find the entry by.
+- tapOn:
+    id: "nominal"
+- tapOn:
+    id: "hapus-angka"
+- tapOn:
+    id: "angka-7"
+- tapOn:
+    id: "kategori-transport"
+- assertVisible: "Catat pengeluaran Rp25.007"
+- tapOn:
+    id: "catatan"
+- inputText: ${output.note}
+- hideKeyboard
+- tapOn:
+    id: "catat"
+- assertVisible: "Transport Rp25.007 tercatat"
+
+- tapOn:
+    id: "tab-riwayat"
+- tapOn:
+    id: "cari"
+- inputText: ${output.note}
+- hideKeyboard
+- assertVisible: "1 catatan"
+- tapOn:
+    id: "baris-catatan"
+- tapOn:
+    id: "edit-catatan"
+- tapOn:
+    id: "kategori-hiburan"
+- tapOn:
+    id: "simpan-edit"
+- assertVisible: "Perubahan disimpan"
+- tapOn:
+    id: "baris-catatan"
+- tapOn:
+    id: "hapus-catatan"
+- tapOn:
+    id: "konfirmasi-hapus"
+- assertVisible: "${output.note} dihapus"
+- assertVisible: "Nggak ada catatan yang cocok"

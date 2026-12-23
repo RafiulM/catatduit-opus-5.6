@@ -10,6 +10,18 @@ import {
 } from "./lib.mjs";
 import { databaseUrl, databaseError } from "./postgres.mjs";
 
+// Every table the committed migrations create.
+const TABLES = [
+  "user",
+  "session",
+  "account",
+  "verification",
+  "notes",
+  "categories",
+  "transactions",
+  "budgets",
+];
+
 let failures = 0;
 async function check(label, fn) {
   try {
@@ -69,9 +81,9 @@ await check("PostgreSQL connection and tables", async () => {
   try {
     const result = await pool.query(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = ANY($1::text[])",
-      [["user", "session", "account", "verification", "notes"]],
+      [TABLES],
     );
-    if (result.rowCount !== 5) throw new Error("MISSING_TABLES");
+    if (result.rowCount !== TABLES.length) throw new Error("MISSING_TABLES");
   } catch (error) {
     if (error.message === "MISSING_TABLES")
       throw new Error("Run pnpm db:migrate to create the tables.");

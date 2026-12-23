@@ -4,3 +4,7 @@ export * from "./session";
 export * from "./account";
 export * from "./verification";
 export * from "./notes";
+export * from "./sync-version";
+export * from "./categories";
+export * from "./transactions";
+export * from "./budgets";

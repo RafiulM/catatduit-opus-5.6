@@ -6,7 +6,9 @@
   "sideEffects": false,
   "exports": {
     "./permissions": "./src/permissions.ts",
+    "./categories": "./src/categories.ts",
     "./validators/notes": "./src/validators/notes.ts",
+    "./validators/sync": "./src/validators/sync.ts",
     "./types": "./src/types/api.ts",
     "./site": "./src/site.ts"
   },

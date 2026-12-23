@@ -39,7 +39,8 @@ export default (): ExpoConfig => ({
   scheme: starter.scheme,
   orientation: "portrait",
   icon: "./assets/images/icon.png",
-  userInterfaceStyle: "automatic",
+  // The design has one, light, appearance.
+  userInterfaceStyle: "light",
   ios: {
     bundleIdentifier: appId,
     icon: "./assets/expo.icon",
@@ -59,12 +60,15 @@ export default (): ExpoConfig => ({
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#ffffff",
+        backgroundColor: "#FAF9F7",
         image: "./assets/images/splash-icon.png",
         imageWidth: 76,
-        dark: { backgroundColor: "#0a0a0a" },
       },
     ],
+    "expo-font",
+    "expo-sqlite",
+    "expo-sharing",
+    "@react-native-community/datetimepicker",
   ],
   experiments: { reactCompiler: true },
   extra: { devApiPort: devApiPort() },
